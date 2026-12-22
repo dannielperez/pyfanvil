@@ -283,6 +283,7 @@ def repair_headset_gain(client, *, expected_mac, expected_gain, target_gain):
         or before.fields.get("DefaultSubmit") != "Apply"
     ):
         raise ValueError("Audio form does not support a verified Apply")
+    sip_before = [client.read_sip(account=slot) for slot in (1, 2)]
     body = dict(before.fields)
     body[before.key] = before.gains[target_gain]
     # X3SG media page has JS-populated codec list widgets; the serialized codec
@@ -301,4 +302,6 @@ def repair_headset_gain(client, *, expected_mac, expected_gain, target_gain):
     }
     if after.gain != target_gain or changes - {before.key}:
         raise RuntimeError("Headset gain or unrelated audio-form readback could not be verified")
+    if [client.read_sip(account=slot) for slot in (1, 2)] != sip_before:
+        raise RuntimeError("SIP account readback changed after headset repair")
     return after.gain

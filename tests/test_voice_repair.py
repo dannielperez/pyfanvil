@@ -112,3 +112,23 @@ def test_audio_gain_numeric_x3sg_input():
     )
     assert form.gain == -6
     assert form.gains[0] == "5"
+
+
+def test_headset_repair_replays_form_and_checks_both_lines():
+    c = client()
+    c.identify.return_value = DeviceInfo(MAC.lower(), "X3SG Lite")
+
+    def audio(index):
+        return (
+            f'<form><input name="DSP_HeadsetMicGain_RW" value="{index}">'
+            '<input name="ReturnPage" value="/media.htm">'
+            '<input name="DefaultSubmit" value="Apply">'
+            '<input name="DSP_OtherGain_RW" value="5"></form>'
+        )
+
+    c._request = Mock(side_effect=[audio(3), audio(5)])
+    c._s = Mock()
+    assert c.repair_headset_gain(expected_mac=MAC, expected_gain=-6, target_gain=0) == 0
+    assert c._s.post.call_args.kwargs["data"]["DSP_HeadsetMicGain_RW"] == "5"
+    assert c._s.post.call_args.kwargs["data"]["DSP_OtherGain_RW"] == "5"
+    assert [call.kwargs["account"] for call in c.read_sip.call_args_list] == [1, 2, 1, 2]

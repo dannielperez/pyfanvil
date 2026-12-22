@@ -33,7 +33,15 @@ def _require_identity(client, expected_mac: str):
 
 
 def repair_internal_line(
-    client, *, expected_mac, extension, server, port, password, allowed_existing_registrars=()
+    client,
+    *,
+    expected_mac,
+    extension,
+    server,
+    port,
+    password,
+    allowed_existing_registrars=(),
+    force_registration=False,
 ):
     """Repair an existing/empty internal line 2, retaining the independent carrier."""
     if not extension or not server or not password or not str(port).isdigit():
@@ -52,7 +60,8 @@ def repair_internal_line(
     if not identities and current.primary:
         raise OccupiedSipAccountError("Line 2 has an unrecognized registrar without an identity")
     if (
-        current.ext == current.phone_number == extension
+        not force_registration
+        and current.ext == current.phone_number == extension
         and current.primary == server
         and current.primary_port == str(port)
         and current.transport == "udp"

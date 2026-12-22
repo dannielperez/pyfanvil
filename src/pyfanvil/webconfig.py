@@ -523,7 +523,15 @@ class FanvilWebConfig:
         return html
 
     def repair_internal_line(
-        self, *, expected_mac, extension, server, port, password, allowed_existing_registrars=()
+        self,
+        *,
+        expected_mac,
+        extension,
+        server,
+        port,
+        password,
+        allowed_existing_registrars=(),
+        force_registration=False,
     ) -> SipAccount:
         from .voice_repair import repair_internal_line
 
@@ -535,6 +543,7 @@ class FanvilWebConfig:
             port=port,
             password=password,
             allowed_existing_registrars=allowed_existing_registrars,
+            force_registration=force_registration,
         )
 
     def read_headset_gain(self, *, expected_mac):

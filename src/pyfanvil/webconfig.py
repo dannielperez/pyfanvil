@@ -93,6 +93,7 @@ class SipAccount:
     transport: str | None = None
     enabled: bool | None = None
     registered: bool | None = None
+    proxy_configured: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -260,6 +261,14 @@ def _sip_account_from_html(html: str) -> SipAccount:
         display_name=_field(html, "SIP_DisPlayName_R"),
         transport={"0": "udp", "1": "tcp"}.get(fields.get("SIP_Transport_RW")),
         enabled=parser.checkboxes.get("SIP_EnableSipReg_RW"),
+        proxy_configured=any(
+            fields.get(name)
+            for name in (
+                "SIP_ProxyAddr_R",
+                "SIP_BackupProxyAddr_R",
+                "SIP_ProxyUser_R",
+            )
+        ),
     )
 
 
@@ -512,6 +521,33 @@ class FanvilWebConfig:
         if selected != requested:
             raise RuntimeError(f"{self.host}: SIP account {account} could not be selected safely")
         return html
+
+    def repair_internal_line(
+        self, *, expected_mac, extension, server, port, password, allowed_existing_registrars=()
+    ) -> SipAccount:
+        from .voice_repair import repair_internal_line
+
+        return repair_internal_line(
+            self,
+            expected_mac=expected_mac,
+            extension=extension,
+            server=server,
+            port=port,
+            password=password,
+            allowed_existing_registrars=allowed_existing_registrars,
+        )
+
+    def read_headset_gain(self, *, expected_mac):
+        from .voice_repair import read_headset_gain
+
+        return read_headset_gain(self, expected_mac=expected_mac)
+
+    def repair_headset_gain(self, *, expected_mac, expected_gain, target_gain):
+        from .voice_repair import repair_headset_gain
+
+        return repair_headset_gain(
+            self, expected_mac=expected_mac, expected_gain=expected_gain, target_gain=target_gain
+        )
 
     def read_sip(self, *, account: int = 1) -> SipAccount:
         return _sip_account_from_html(self._select_sip_account_page(account))
